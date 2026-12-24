@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111313"><title>Стальной фронт 2.0</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body,html{width:100%;height:100%;padding:0;margin:0;overflow:hidden;background:#0d1010;color:#e8e4d8;font-family:Arial,sans-serif}
+canvas,main{width:100%;height:100%;position:absolute;inset:0;outline:0;display:block}
+/* Compensate for lifted shadows in the web output, including translucent HUD panels.
+   The loading screen is independent. The canvas stays at its original pixel size. */
+#game{filter:contrast(1.12) brightness(.935)}
+main{background:radial-gradient(ellipse at 50% 49%, #39352c, #191a19 48%, #090b0e 91%);display:flex;align-items:center;justify-content:center;text-align:center}
+main[hidden],button[hidden]{display:none}
+section{width:min(86%,680px)}h1{font-size:clamp(26px,4vw,55px);font-family:'Arial Narrow',Arial,sans-serif;letter-spacing:.028em;margin:19px auto 36px}
+small{font-size:12px;letter-spacing:.32em;color:#d4ad71}h1 i{font-style:normal;color:#e7ad5e}
+#track{height:5px;background:#090909;border:1px solid #554b39;position:relative}#bar{position:absolute;background:linear-gradient(to right,#a45522,#f6cb78);height:3px;width:0;box-shadow:0 0 15px #e08b3399}
+p{font-size:15px;color:#c9c4b8;line-height:1.55}
+button{color:#ffebcb;border:1px solid #d98440;padding:12px 35px;background:#913808;cursor:pointer}
+svg{width:60px;height:60px;display:block;margin:auto auto 17px}
+</style></head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Стальной фронт, игра"></canvas>
+<main id="cover"><section>
+<svg viewBox="0 0 64 64" fill="none" stroke="#efbc72" stroke-width="2.6" aria-hidden="true"><path d="M32 2L58 17V43L32 62L6 43V17Z"/><path d="M19 48L19 17H45L49 24H26V33H43V40H26V51Z" fill="#d09c55" stroke="none"/></svg>
+<small>ТЕСТОВАЯ ВЕРСИЯ</small><h1>СТАЛЬНОЙ ФРОНТ <i>2.0</i></h1>
+<div id="track"><div id="bar"></div></div>
+<p role="status" id="status">Подготовка к загрузке…</p>
+<button hidden id="retry">Повторить</button>
+</section></main>
+<script>
+"use strict";
+const cfg={"company": "SteelFront", "product": "Стальной фронт 2.0", "version": "0.1.0", "parts": {"Build/086d886b34e55e03.data.unityweb": {"size": 322861874, "files": ["Build/086d886b34e55e03.data.unityweb.part00", "Build/086d886b34e55e03.data.unityweb.part01", "Build/086d886b34e55e03.data.unityweb.part02", "Build/086d886b34e55e03.data.unityweb.part03", "Build/086d886b34e55e03.data.unityweb.part04", "Build/086d886b34e55e03.data.unityweb.part05", "Build/086d886b34e55e03.data.unityweb.part06", "Build/086d886b34e55e03.data.unityweb.part07"], "etag": "086d886b34e55e03", "raw": 367514547}}, "data": "Build/086d886b34e55e03.data.unityweb", "wasm": "Build/a267957afbfdeb45.wasm.unityweb", "framework": "Build/624a58cb9683501d.framework.js.unityweb", "loader": "Build/a5bb90a79caf1d1b.loader.js"},canvas=document.querySelector('#game'),statusLine=document.querySelector('#status'),cover=document.querySelector('#cover'),retry=document.querySelector('#retry');
+const fail=error=>{console.error(error);cover.hidden=false;statusLine.textContent=String(error).slice(0,320);retry.hidden=false};
+retry.onclick=()=>location.reload();
+canvas.oncontextmenu=e=>e.preventDefault();
+const resolve=url=>new URL(url,document.baseURI).href;
+// Serve large immutable files as a stream of ordinary static GitHub Pages files.
+// There is no client-side concatenation of the entire compressed archive.
+const pieces=new Map(Object.entries(cfg.parts).map(([k,v])=>[resolve(k),v]));
+const fetchFile=window.fetch.bind(window);
+// Cache revisioned chunks separately. Browsers can evict a 330 MB response on every reload.
+// Private browsing and low-disk conditions must not prevent a match.
+const wholeAssets=new Set([resolve(cfg.wasm),resolve(cfg.framework)]);
+const activeFiles=new Set([...wholeAssets,...Array.from(pieces.values()).flatMap(p=>p.files.map(resolve))]);
+const cacheReady=(async()=>{
+  try{
+    if(!window.isSecureContext||!window.caches)return null;
+    const cache=await caches.open("steel-front-web:"+resolve('./'));
+    await Promise.all((await cache.keys()).filter(q=>!activeFiles.has(q.url)).map(q=>cache.delete(q)));
+    return cache;
+  }catch{return null}
+})();
+async function getAsset(url,init){
+  const cache=await cacheReady;
+  if(cache){
+    try{
+      const cached=await cache.match(url);
+      if(cached?.ok)return cached;
+    }catch{}
+  }
+  const response=await fetchFile(url,{...init,cache:cache?'no-store':'force-cache'});
+  if(cache&&response.status===200&&!response.headers.get('Content-Type')?.includes('text/html')){
+    // Stream to Unity immediately. A slow disk or denied storage must not stall rendering.
+    try{cache.put(url,response.clone()).catch(()=>{})}catch{}
+  }
+  return response;
+}
+window.fetch=async (input,init={})=>{
+  const url=resolve(input instanceof Request?input.url:input);
+  if(wholeAssets.has(url)&&(init.method||input.method||'GET')==='GET')return getAsset(url,init);
+  if(!pieces.has(url))return fetchFile(input,init);
+  const {files,size,etag,raw}=pieces.get(url);
+  const native=raw&&typeof DecompressionStream==='function';
+  const headers={'Content-Type':'application/octet-stream','Content-Length':String(native?raw:size),'ETag':'"'+etag+'"','Cache-Control':'public, max-age=31536000, immutable'};
+  if(init.method==='HEAD'||input.method==='HEAD')return new Response(null,{status:200,headers});
+  let index=0,reader;
+  const stream=new ReadableStream({
+    async pull(controller){
+      while(true){
+        if(!reader){
+          if(index>=files.length){controller.close();return}
+          const f=files[index++];
+          const r=await getAsset(resolve(f),{signal:init.signal});
+          if(!r.ok)throw Error('Не загружена часть '+f+' ('+r.status+')');
+          reader=r.body.getReader();
+        }
+        const {value,done}=await reader.read();
+        if(done){reader=null;continue}
+        controller.enqueue(value);return
+      }
+    },
+    cancel(){return reader?.cancel()}
+  });
+  const body=native?stream.pipeThrough(new DecompressionStream('gzip')):stream;
+  const reply=new Response(body,{status:200,headers});
+  Object.defineProperty(reply,'url',{value:url});
+  return reply;
+};
+function canRun(){
+  const gl=document.createElement("canvas").getContext("webgl2");
+  const supported=!!gl&&!!gl.getExtension("WEBGL_compressed_texture_s3tc");
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return supported;
+}
+const loader=document.createElement("script");
+loader.src=cfg.loader;
+loader.onload=()=>{
+  const opts={dataUrl:cfg.data,frameworkUrl:cfg.framework,codeUrl:cfg.wasm,
+    streamingAssetsUrl:resolve('StreamingAssets'), companyName:cfg.company,productName:cfg.product,productVersion:cfg.version,
+    autoSyncPersistentDataPath:true,
+    cacheControl:()=> 'no-store',
+    devicePixelRatio:Math.min(1,1920/window.innerWidth,1080/window.innerHeight),
+    showBanner:(message,type)=>type==='error'?fail(message):console.warn(message)};
+  createUnityInstance(canvas,opts,p=>{
+    const v=Math.floor(100*p);document.querySelector('#bar').style.width=v+'%';
+    if(retry.hidden)statusLine.textContent=(v<90?'Загрузка ресурсов':'Подготовка ангара')+'   ·   '+v+' %';
+  }).then(game=>{if(retry.hidden)cover.hidden=true;canvas.focus()}).catch(fail)
+};
+loader.onerror=()=>fail("Не удалось загрузить игру. Проверьте соединение и обновите страницу.");
+if(location.protocol==='file:')fail('Откройте игру через локальный HTTP-сервер или GitHub Pages.');
+else if(!canRun())fail('Нужны WebGL 2 и поддержка текстур DXT. Включите аппаратное ускорение в браузере или попробуйте другой компьютер.');
+else document.body.appendChild(loader);
+</script></body></html>
