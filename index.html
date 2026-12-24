@@ -33,6 +33,23 @@ const cfg={"company": "SteelFront", "product": "Стальной фронт 2.0"
 const fail=error=>{console.error(error);cover.hidden=false;statusLine.textContent=String(error).slice(0,320);retry.hidden=false};
 retry.onclick=()=>location.reload();
 canvas.oncontextmenu=e=>e.preventDefault();
+// Unity can flush a deferred lock request on a wheel event after the click
+// that started loading the battle has expired. It retries on the next input.
+const requestLock=canvas.requestPointerLock?.bind(canvas);
+if(requestLock){
+  function handleLockDenial(error){
+    // Esc or a focus change can revoke permission after the activation check.
+    if(!['NotAllowedError','SecurityError','AbortError','InvalidStateError'].includes(error?.name))throw error;
+  }
+  canvas.requestPointerLock=(...args)=>{
+    if(document.hidden||!document.hasFocus()||navigator.userActivation?.isActive===false)return;
+    if(document.pointerLockElement===canvas)return;
+    try{
+      // Older browsers report the result via pointerlockchange/error only.
+      return requestLock(...args)?.catch(handleLockDenial);
+    }catch(error){handleLockDenial(error)}
+  };
+}
 const resolve=url=>new URL(url,document.baseURI).href;
 // Serve large immutable files as a stream of ordinary static GitHub Pages files.
 // There is no client-side concatenation of the entire compressed archive.
