@@ -59,14 +59,15 @@ const fetchFile=window.fetch.bind(window);
 // Private browsing and low-disk conditions must not prevent a match.
 const wholeAssets=new Set([resolve(cfg.wasm),resolve(cfg.framework)]);
 const activeFiles=new Set([...wholeAssets,...Array.from(pieces.values()).flatMap(p=>p.files.map(resolve))]);
-const cacheReady=(async()=>{
+let cacheReady;
+async function openAssetCache(){
   try{
     if(!window.isSecureContext||!window.caches)return null;
     const cache=await caches.open("steel-front-web:"+resolve('./'));
     await Promise.all((await cache.keys()).filter(q=>!activeFiles.has(q.url)).map(q=>cache.delete(q)));
     return cache;
   }catch{return null}
-})();
+}
 async function getAsset(url,init){
   const cache=await cacheReady;
   if(cache){
@@ -316,7 +317,46 @@ loader.onload=()=>{
   }).then(game=>{if(retry.hidden)cover.hidden=true;canvas.focus()}).catch(fail)
 };
 loader.onerror=()=>fail("Не удалось загрузить игру. Проверьте соединение и обновите страницу.");
+// Pages may cache the document for 10 minutes. Check the launcher before
+// opening the build cache. Never reload an active battle or touch IndexedDB.
+async function startCurrentBuild(currentScript){
+  const page=new URL(location.href);
+  const marker='sf_refresh';
+  const recent=Number(page.searchParams.get(marker));
+  if(page.searchParams.has(marker)){
+    page.searchParams.delete(marker);
+    try{history.replaceState(history.state,'',page)}catch{}
+  }
+  // One redirect at most, even if a CDN edge is behind another one.
+  const age=Date.now()-recent;
+  if(age<0||age>60000){
+    statusLine.textContent='Проверка обновлений…';
+    const probe=new URL(page);
+    probe.hash='';
+    probe.search='?sf_check='+Date.now();
+    const abort=new AbortController();
+    const timer=setTimeout(()=>abort.abort(),4500);
+    try{
+      const response=await fetchFile(probe.href,{cache:'no-store',credentials:'omit',
+        redirect:'error',referrerPolicy:'no-referrer',signal:abort.signal});
+      if(response.ok&&response.headers.get('content-type')?.includes('text/html')){
+        const latest=(await response.text()).replace(/\r\n?/g,'\n');
+        if(latest.includes('id="game"')&&latest.includes('createUnityInstance(')&&
+            latest.includes('const cfg'+'=')&&!latest.includes(currentScript)){
+          statusLine.textContent='Запуск обновлённой версии…';
+          page.searchParams.set(marker,String(Date.now()));
+          location.replace(page.href);
+          return;
+        }
+      }
+    }catch{ /* A temporary network error should not prevent a cached start. */ }
+    finally{clearTimeout(timer)}
+  }
+  statusLine.textContent='Подготовка к загрузке…';
+  cacheReady=openAssetCache();
+  document.body.appendChild(loader);
+}
 if(location.protocol==='file:')fail('Откройте игру через локальный HTTP-сервер или GitHub Pages.');
 else if(!canRun())fail('Нужны WebGL 2 и поддержка текстур DXT. Включите аппаратное ускорение в браузере или попробуйте другой компьютер.');
-else document.body.appendChild(loader);
+else startCurrentBuild(document.currentScript.textContent).catch(fail);
 </script></body></html>
