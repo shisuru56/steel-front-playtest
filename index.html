@@ -29,7 +29,7 @@ svg{width:60px;height:60px;display:block;margin:auto auto 17px}
 </section></main>
 <script>
 "use strict";
-const cfg={"company": "SteelFront", "product": "Стальной фронт 2.0", "version": "0.1.0", "parts": {"Build/35d6722861140f52.data.unityweb": {"size": 322869178, "files": ["Build/35d6722861140f52.data.unityweb.part00", "Build/35d6722861140f52.data.unityweb.part01", "Build/35d6722861140f52.data.unityweb.part02", "Build/35d6722861140f52.data.unityweb.part03", "Build/35d6722861140f52.data.unityweb.part04", "Build/35d6722861140f52.data.unityweb.part05", "Build/35d6722861140f52.data.unityweb.part06", "Build/35d6722861140f52.data.unityweb.part07"], "etag": "35d6722861140f52", "raw": 367522243}}, "data": "Build/35d6722861140f52.data.unityweb", "wasm": "Build/b919c604e4a49aa9.wasm.unityweb", "framework": "Build/9bbe8b4a7c116142.framework.js.unityweb", "loader": "Build/30b666d7c74000fc.loader.js"},canvas=document.querySelector('#game'),statusLine=document.querySelector('#status'),cover=document.querySelector('#cover'),retry=document.querySelector('#retry');
+const cfg={"company": "SteelFront", "product": "Стальной фронт 2.0", "version": "0.1.0", "parts": {"Build/befde4a682381bef.data.unityweb": {"size": 568713135, "files": ["Build/befde4a682381bef.data.unityweb.part00", "Build/befde4a682381bef.data.unityweb.part01", "Build/befde4a682381bef.data.unityweb.part02", "Build/befde4a682381bef.data.unityweb.part03", "Build/befde4a682381bef.data.unityweb.part04", "Build/befde4a682381bef.data.unityweb.part05", "Build/befde4a682381bef.data.unityweb.part06", "Build/befde4a682381bef.data.unityweb.part07", "Build/befde4a682381bef.data.unityweb.part08", "Build/befde4a682381bef.data.unityweb.part09", "Build/befde4a682381bef.data.unityweb.part10", "Build/befde4a682381bef.data.unityweb.part11", "Build/befde4a682381bef.data.unityweb.part12", "Build/befde4a682381bef.data.unityweb.part13"], "etag": "befde4a682381bef", "raw": 688591007}}, "data": "Build/befde4a682381bef.data.unityweb", "wasm": "Build/742ff16e68dd7da4.wasm.unityweb", "framework": "Build/f94500305bff0b26.framework.js.unityweb", "loader": "Build/f58bd40433a34bf6.loader.js"},canvas=document.querySelector('#game'),statusLine=document.querySelector('#status'),cover=document.querySelector('#cover'),retry=document.querySelector('#retry');
 const fail=error=>{console.error(error);cover.hidden=false;statusLine.textContent=String(error).slice(0,320);retry.hidden=false};
 retry.onclick=()=>location.reload();
 canvas.oncontextmenu=e=>e.preventDefault();
@@ -75,15 +75,86 @@ async function getAsset(url,init){
       if(cached?.ok)return cached;
     }catch{}
   }
-  const response=await fetchFile(url,{...init,cache:cache?'no-store':'force-cache'});
+  let response;
+  for(let retry=0;retry<3;retry++){
+    if(init?.signal?.aborted)throw new DOMException('Aborted','AbortError');
+    try{
+      response=await fetchFile(url,{...init,cache:retry?'reload':(cache?'no-store':'force-cache')});
+      if(response.ok||retry===2||![404,408,429,500,502,503,504].includes(response.status))break;
+      try{await response.body?.cancel()}catch{}
+    }catch(error){if(retry===2||init?.signal?.aborted)throw error}
+    await new Promise(r=>setTimeout(r,850*(retry+1)));
+  }
   if(cache&&response.status===200&&!response.headers.get('Content-Type')?.includes('text/html')){
     // Stream to Unity immediately. A slow disk or denied storage must not stall rendering.
     try{cache.put(url,response.clone()).catch(()=>{})}catch{}
   }
   return response;
 }
+// The fleet already exists at an immutable revision of this same repository.
+// Only the files explicitly listed here may be requested cross-origin.
+const fleetRevision="2a046b9a75b2a018d4d3ca6357b27f90ec32c7be";
+const fleetURL="https://raw.githubusercontent.com/shisuru56/steel-front-playtest/"+fleetRevision+"/StreamingAssets/SteelFleet/";
+const localFleet=resolve('StreamingAssets/SteelFleet/');
+const fleetFiles=new Map(Object.entries({"sf_china_2.sff":[602577,"kFa06jI61h9GwbUBHwC6mwAgpejgKffO+rKtpCFiWJM="],"sf_china_229.sff":[611585,"g4nXkuYWvYrg5HAyAO8Sisj5Ikrs07k09kjQXzo58S0="],"sf_china_230.sff":[548887,"yv1HRiQPjSH/hbSKM0/Z7/ukxIhJw/nXGNXWRsisY44="],"sf_china_231.sff":[545978,"t+qMaHNdr9jKml58wTu3iNR1MLjW5AT0Q7z0xS3wW+E="],"sf_china_232.sff":[499979,"qD6Wc6y2XY9i7lZUz4EpnDSZcGppoy2yj3odm9KCnvk="],"sf_china_235.sff":[509106,"zSiBBqBviM9RpTs0dXyAmI3zJkMjVWMXykqPbWTRxv0="],"sf_china_236.sff":[620781,"vVN5E8118v2TK5txbRiZ6EQXSwwuzAlrrjt1DQYGTzU="],"sf_china_237.sff":[642390,"ZCE0/jObLMZfApSWMWmlGoFUnSpc30Vbpo5Wyzecb28="],"sf_china_238.sff":[598956,"fJQEMIBhhNY/kT67ZK/daDBvxCW8uRipjb+dUsxnTP0="],"sf_china_243.sff":[642780,"3JtDbOMyHlkz37EGEsYEhVlleqw5L7oeHmpfkYce7n0="],"sf_china_244.sff":[653750,"WTXsmstPU7U3y0xhV0RaK6dVGTjG4Pqb4Je9G8lBYBU="],"sf_china_248.sff":[611585,"g4nXkuYWvYrg5HAyAO8Sisj5Ikrs07k09kjQXzo58S0="],"sf_china_252.sff":[557506,"N3C/F8/GAGHU3EKxm7sihxoTABCx7pJwzeZQ38PU4D8="],"sf_china_254.sff":[475542,"Bi1rD7ut3I5NHFbr8dMoSfYO8CAEgqP3ZE8X0bvTexQ="],"sf_china_255.sff":[694077,"GFiZSBF4D5nbIRulRIHIov1tKj6FUIGYFH+wGB7EnhE="],"sf_china_3.sff":[506487,"VsAmvDZZ6BM0tnpSy9UqvU9pxqmHh2Rr8MjL5Ut7lTE="],"sf_china_31002.sff":[574377,"36FUVXi2Kq5BcH6GIEm5lt+yJhL4VmXGZWRUhm/Vfc8="],"sf_china_31004.sff":[681940,"8GA6sQBlKiOM1oYbL2E2bqmLkTqcRatAgyXjmZ7W/ok="],"sf_china_31006.sff":[808775,"os2LeFtFdXEUHoHQ2gu0N7Xq9/Ssz+s1Lor2uAhhNIM="],"sf_china_31007.sff":[753333,"9dxXjPyMPoqDmg7NYyvxaVBmp0wYkjGPtK4HplItAa0="],"sf_china_31008.sff":[783180,"8gOIQJLCNgKDtUKWTzzwntbZkSEX7Jr9N3e+Iy6aKyY="],"sf_china_31009.sff":[742106,"Me/BPEfxQq5SFmqFF+CiwK2hk927ZsrcFAzRJ2f/wPQ="],"sf_china_40.sff":[580271,"ij0WYsRNNck4qWEHUIQQlQmY2fYjE5Xuzbk2FVzZJyo="],"sf_czech_150.sff":[576470,"xSa2mR+cUOnsAET5MwkU+ikvqmHpXP5HdX63FQkseQM="],"sf_czech_199.sff":[567832,"OxgRF5Umk9VHP5fU+GoayR/FApwjKTbOjtTvkqrZJiE="],"sf_czech_200.sff":[619319,"Ix3mmolCAnJcGGtxt8yqrsMwxdfNrHJqHE+0LkyE9Qs="],"sf_czech_203.sff":[640987,"E/lPtQa64nmyqn9TOPMN6DieozVTgtH7WRN+02DvoMs="],"sf_czech_236.sff":[597630,"BXzePdTt/MOJ8eFN2R5eJKjrJ/PNvzYuZfH6Mo4sLqQ="],"sf_czech_31001.sff":[527065,"q160Pkp/XY+VNNTEDL5S+5WOCK0R7lWx0uoDZ/EUhVo="],"sf_czech_31002.sff":[655434,"94HkekieQAzl4U8xj75RZS8M+8sHy5OLun1PGwe3kIA="],"sf_czech_31003.sff":[580698,"Qi7bzHEzwQzH3kIbilAwL29JpHuDHr4z1NSDxlnTc5Y="],"sf_czech_31004.sff":[696090,"R0i3f2NlXkrlONXBV5bWQnhA8yc/9hEGi83iMiGh+uk="],"sf_czech_31005.sff":[773327,"vcJtn5Wl3CdraLPAFYQ1+ZIS3kSynCVE0ScWvOpPIzM="],"sf_czech_31006.sff":[601179,"xuAK9HYBOGAfCTkslGctw7NHz7t4DaUZvLId55L79XE="],"sf_czech_31009.sff":[878427,"lL/QqaqBKdGWiZIv4tE/qGHGulcTqoWW++od1N/zL4I="],"sf_france_125.sff":[670208,"BX8xLrMafhvktay9oeFLzeqlSq10wcR3a0l2jIlkkAA="],"sf_france_126.sff":[576327,"u6CXalCHdQ0poz7epovI2kZnOhg1loOWbOrZx7q4yKk="],"sf_france_127.sff":[598874,"XxadKA/ARRJadQVSdSa+uSRoT/63l2bSqVBGBh9Kl0E="],"sf_france_168.sff":[674377,"ehLfo9mdzuMMQlGxqnFPiMXGuHwHl3udNsaWqjsBT6s="],"sf_france_170.sff":[643999,"JYQBSGTbpbG8shsoDynF+I7iIb/w3g27fYc2RJ9bUCs="],"sf_france_182.sff":[547525,"/IGljY5zBqL4/iKq0b/5mHz0jRrHXsnMCGcN6ch8snY="],"sf_france_235.sff":[586957,"lB6XCMigjxi3sUWaMs3qEwoIc2VoFw+qyIlNFsK1tvk="],"sf_france_236.sff":[620627,"uC6a84Ex7Il8JDlhss9o1ixU7P5RRoZUQySr68ip9Gw="],"sf_france_239.sff":[694838,"4Nvadq2Xi7OJ6YJlbR01oEIVji+S0BiT+EBJ97PKR7M="],"sf_france_240.sff":[434383,"4tO1c/u0g5rEKCh9BSU3SNc9Xzm0ny58tvYX9F7jlec="],"sf_france_242.sff":[653935,"GZAl9Qe925REA/N1CArWh4X9NWWAgtarWaosllGnBGU="],"sf_france_243.sff":[471561,"QY2hpEe86YgWx54Ewxcv7mbtlsaTCHS+XcbhKeh1XGA="],"sf_france_244.sff":[636185,"GMBFDJZJHEVdJZN7UZ70alJDR0Io1UitAwJbuJ4WZ+M="],"sf_france_248.sff":[439391,"rj5lg/KTTuruPxS9SOjMsHqVXWq1yRkndtSb6nWvVmQ="],"sf_france_250.sff":[450615,"r4jpD762JV5T3GnYcvM1jzML2g6WiG5evJegNMgAWWs="],"sf_france_31001.sff":[619434,"EFqH92zPSjJpMR+qZc+ttN9dT7wMY1GvdlRrjO/BHeM="],"sf_france_31003.sff":[501552,"iqclabYO+lU4uBGVLu3DcEnt1gh0fMG+eMfz5Rzpcnc="],"sf_france_31005.sff":[673346,"Xf8JcXVKzX8B+YO/WweAxHPpIIMsMATryhaAz1kbvuM="],"sf_france_31007.sff":[611242,"KxdpRjMBipeA/2wvyjuorVrkVvi/ssOWLnfAnETxeHE="],"sf_france_31010.sff":[612693,"zZ8XU61FXo7jVo32Z8jieHCcasuveNF6b/hgiQ8fhV4="],"sf_france_31011.sff":[439391,"rj5lg/KTTuruPxS9SOjMsHqVXWq1yRkndtSb6nWvVmQ="],"sf_france_31012.sff":[586957,"lB6XCMigjxi3sUWaMs3qEwoIc2VoFw+qyIlNFsK1tvk="],"sf_france_31013.sff":[587503,"XlN6K9y9FtLTdX/zp8edtboJVR/FfKI/aIO/eLAnATA="],"sf_france_31014.sff":[459977,"IkYuvfoPVdiEfR8yqGmTdIopEfPKs8jHhRPbtMAHds0="],"sf_france_31016.sff":[637073,"YA9gxiOARbG6tXrfGgVPUBXfP8EBag0PM+jZ5GbExRA="],"sf_france_31017.sff":[1023016,"kYjrW5RFktG+FepaOnZfooMLTs2r8H06qVeVEeizlW8="],"sf_france_31018.sff":[664560,"AQaDEyCVxnG50JzcjDLVDtLhelueqj1pblMj5GmMAlk="],"sf_france_31019.sff":[542548,"9JiU0WqGzlNf6m4HOZbwoc0icmufg2vK1A8BbqscWJg="],"sf_france_48.sff":[647790,"gewiWGG/71hHaZqITqES8QddscBIxf/GkFAWJkVKBQA="],"sf_france_54.sff":[463707,"qSQ3gYYZAXwi7MfODKjvQsrxSbE3aWhkYF/N6PkYXhE="],"sf_france_75.sff":[550908,"0cS3zD6IOEqrUcu+1DSPMpI5acNza0zkxGPvfkIY2No="],"sf_germany_100.sff":[630453,"fvn06TOsa/Nvqalw8BTiW0YAWfiNGUwbf4V6CbxHhAs="],"sf_germany_101.sff":[498856,"sv0MoTtiFHffKf4wBVZq7K74a+SjNYd4xhLfUqdqfa0="],"sf_germany_104.sff":[582653,"YVy3fpLOcEIuyiwbykC6h6uhH5n5kAu1ifMX+znIHoU="],"sf_germany_129.sff":[524982,"uZW5WXwhP/UxhFxuMZVTgnQAaOLSX+sNq5UT8WIvR5I="],"sf_germany_146.sff":[751068,"zD4+9LdzktsaSDdbSJIgHgUKIzKEg8+DPCejcXL8KhY="],"sf_germany_147.sff":[485913,"11TblcB39nGvuKiURtXJmioP/2hQaEj4POCKjgrlvAA="],"sf_germany_178.sff":[608036,"go78dBPzKXe/dxturo/UyEVA06YxNYOliF5G4cwPegA="],"sf_germany_179.sff":[552145,"JmcYXR8lCgs9TWLq/qP7VUs5TnFe47Sb3DyTKvYTyIk="],"sf_germany_181.sff":[725673,"7FZpzieHSquZ3MtPyCpy/eKHg96zbCpu5YfCL7l+gmU="],"sf_germany_184.sff":[832820,"KZjNCdybtx0mkeF6oBy7lLigDZjC4vcQ2Grr2kuE4p8="],"sf_germany_185.sff":[649795,"jMa4Cp8TXwsm6gGFdSAPFMwkRHHa1mnydueGbnZEYKE="],"sf_germany_188.sff":[565721,"2Dw/z9ZsJEk8PP7XtnfwoILgLbsQGDUk3Ywm0x5/nN4="],"sf_germany_193.sff":[519842,"9PNseSEkL9Jv5LNldthb9Po4HbjTnnHFMgWfAEr33Qs="],"sf_germany_195.sff":[528168,"VE3nEK3mhpedvqbhMF6pkqghd0dPn28yliC3ibokM3c="],"sf_germany_196.sff":[608157,"TjLQcsxxopvViQPFqW4wpa7695bK15M06sZ8/fG2QaE="],"sf_germany_199.sff":[669227,"wwvgrvx0KzVQ/WGDrrO/OXto11ocRl4J0KQcPcCcF+8="],"sf_germany_201.sff":[568275,"OtjtkiSqUdHvw5VX6oGcm3E0jvqIKQvLRU5thVOO9Ng="],"sf_germany_211.sff":[637573,"yRD13d6pUh7xwkpoIeuipFxMKG7QlIhqCRQA/dFBlVs="],"sf_germany_212.sff":[504166,"F5D7+hmXeE6sxXjUBsk+HVnTEkx2BMxS0HcFPVPYhrM="],"sf_germany_215.sff":[544648,"K0mi4F50ugkNprSK0np3zkIxIXCwAfLl1a0OFz+MMNU="],"sf_germany_216.sff":[513164,"f4huLUl1btXZS4aujWSQYgmMiBqxtItDzLaI5N3JogM="],"sf_germany_219.sff":[711479,"mDuftuk0xcOcqKxmOmwO5/eZHJJTsaqsZA++yE1i7E8="],"sf_germany_225.sff":[503802,"hOqFqOXMlIo+BIKfxexrmm9ofeytEyBQ3iQc5yTxXTg="],"sf_germany_229.sff":[584230,"HvY8Kmg8WEbOkqm5lWm7i9bnVjUg7X/IxfdtJi2bUeU="],"sf_germany_231.sff":[577558,"cadmBAN4AlgT4778eF5oTCNJ1GMdmbuAKaXe1PgZq/Y="],"sf_germany_235.sff":[596962,"NXOQN+avLoQc+r40DjJPyGQpYzCEapIqK4hOxcIu+1s="],"sf_germany_237.sff":[514680,"hZo7lNeWQHYxTC7cnJCpeMCaCUKh/t5kjkdPzO766uo="],"sf_germany_242.sff":[502306,"mfyPqyjq/frHgmRDK2YAQMkEadw3OBE4L4FY02neDCc="],"sf_germany_244.sff":[599444,"zwfFA12zIYfAXEEyxrfgJ6W/ckLNKQxtiwPl6/X+TEM="],"sf_germany_249.sff":[526101,"zHo+r4R9KavW07cuzk64iZYm4pQiZbvZqit0J4gzQsQ="],"sf_germany_250.sff":[665189,"uhUq4VHxAxLVNrpicu/ZP67oHSc9qKQ71BrF4H/1SSs="],"sf_germany_251.sff":[611770,"Ka7DlsxFQf29XZJGKDPeaq9jQ9woQL4yYAhO9JdVoBw="],"sf_germany_31001.sff":[627749,"RqNICPPP8MCq54O7wN165fLCCe80o0eGts5cTfVkmRg="],"sf_germany_31003.sff":[467548,"tE1OGfUMOpnhkwplxUTptbDYXVIVnI9I80uU8c9KqEM="],"sf_germany_31007.sff":[952617,"HnuMgun/uAOgTLjqsDl3u53DSP1NgFbl79PKQH1MEn4="],"sf_germany_31008.sff":[501787,"QFsqu2uQ1P3NR9Q8xpCg1JslX+BylRwDY0dcmSufR6g="],"sf_germany_31009.sff":[684991,"uwLwO8qCytsZpv2CFG/VUdRHzAg0hmPlrM4m+YIM27U="],"sf_germany_31010.sff":[645370,"sD/l88eBNhqVhYAoxn2/+HMJdV2gHrkA0T7c0y0muuM="],"sf_germany_31011.sff":[704216,"qC5xyl0vluBaD+QA8CNki92lIj9b5QfdeRwqC69Rk+o="],"sf_germany_31013.sff":[844293,"EwojbgjKDyCX21uRR8D10xvAIZIQGUmzDPgnx0zMGXA="],"sf_germany_31014.sff":[704216,"qC5xyl0vluBaD+QA8CNki92lIj9b5QfdeRwqC69Rk+o="],"sf_germany_31017.sff":[738908,"A06AaKnEe/1EjQzMRt2DvMZ5g2XGaFVZ1QgEG6/OvSU="],"sf_germany_56.sff":[641279,"t7TIg0aLL3eJ/GFfp+IE19tWhXdUTsm0cnsrBLZnmlU="],"sf_germany_66.sff":[540251,"bH2uzP6zTUnK6CnNkYwHw+D2rZOY7XhMZraJShu0xl4="],"sf_germany_69.sff":[609696,"GHj5qv1QALSyOy/3Znxr8ZG6OMhfVTR+tp58NZrW+Bs="],"sf_germany_89.sff":[593041,"7dHT2EHACAHOYMtxoSi59mXzxdvQyrOQFCjW5byDKIM="],"sf_germany_90.sff":[553976,"Qsmn2Kad0qcxaNqL1uJ0IItJ7SVMCoEJCQAAoAAA2mM="],"sf_intunion_31014.sff":[840213,"brHAo9kMbAcKvi3CAd/qTzWsC8+0+iX5C9Fitsz2hl4="],"sf_intunion_31018.sff":[647487,"QthwzH1GzgybfS20wfku287Li7LAPFN8MtxbG+BB8zc="],"sf_italy_196.sff":[629426,"p27hjNEUGZxxGIImlgpLE+9AF/zjIq2UWrrgjkAht/A="],"sf_italy_197.sff":[602974,"Tbmcv4bs19v6m5nwbI66kkjme5tcWLmWclnAX6uxPXA="],"sf_italy_198.sff":[635240,"z3nMc+pwBSJMNQbRGduPt5edaXf7FSxIJv8ufHgIyhQ="],"sf_italy_199.sff":[568837,"ko6TH8d9Qy57Shx1ZHYE4rlBLvA+7Jr9OAdh9qLza4I="],"sf_italy_200.sff":[682756,"w+PoO1rXY1/9877YNsLLIKPN9QmLwmlmT+V5RMi8sXM="],"sf_italy_203.sff":[682756,"w+PoO1rXY1/9877YNsLLIKPN9QmLwmlmT+V5RMi8sXM="],"sf_italy_23.sff":[644409,"JandN4wuv67ml/3rKVvgKDO3NgUzKLXRAtXIntaYm+I="],"sf_italy_31001.sff":[625176,"8GjrrWi2HNaJRL641A5L093JIZcW9C5U4zkf4Agnn3c="],"sf_italy_31003.sff":[649925,"Wk8TpvP6CwBwUejJRAuB2TFXviGConrTrjcmB8Ql+gI="],"sf_italy_31004.sff":[739974,"6swnQUuyPR4SeaHE5LtoEy9BrpPzrivmJxJZdn9ZmKM="],"sf_italy_31005.sff":[561722,"uT6pAB7mUqWZhy6CLlAbV4CSFDowyRoXeXn3xX79bXE="],"sf_japan_200.sff":[704574,"Y/MNTheZH6dqNlkeDIEQ+gR23Nh79TgJTMsT/dM9tWE="],"sf_japan_208.sff":[733460,"S6pL+2yATUUncRU/PjHa9PfK16JurHKxhtiJJToAeW0="],"sf_japan_209.sff":[569968,"G1usBdJpHQOEmhuPwKfgJ4NsvvGhdOVr+AWZzYrwJOs="],"sf_japan_31002.sff":[845356,"sAwS2zkT4f+AA9ddIrfzkvIxB68mMh+eMc+mjMtb4v8="],"sf_japan_31004.sff":[755097,"RLtdbGS7eJYKoTFIXM+ltsOmM44n1K7LM381d+6wbaM="],"sf_japan_31005.sff":[569968,"G1usBdJpHQOEmhuPwKfgJ4NsvvGhdOVr+AWZzYrwJOs="],"sf_poland_197.sff":[555606,"5fOcbcItCkP08NkGxyaFVw16yfQDCwG7h6WzrTLc+Sk="],"sf_poland_198.sff":[542048,"qv1pbUUov8ZuuKVrCbngXdJn+nIA+IXzh6P40RTAQzs="],"sf_poland_199.sff":[767998,"Kwc2fcJrZbPqcNTjswyn0RW02UKDt2fOini64ZXxXV0="],"sf_poland_200.sff":[474127,"ALl00xD7/z03NnbhvCffP0qcdfWUg2W4NRUdRVsXQ80="],"sf_poland_202.sff":[600508,"XBm2xPR7DwPj6hN+rB2iHG9n32TjebKdxHGp/6bRT6Y="],"sf_poland_203.sff":[743797,"pbt19eMhfBFdrfejOPBtzLXEBjfnLbaddGdQb38j7Q4="],"sf_poland_24.sff":[558629,"tHAp8xQ0YTr+kEuBajfE0xbwHs706qeSmJka4QjdopM="],"sf_poland_31002.sff":[650553,"5n0od38+QNMjUD6ytmzlAGcj7h+8ipW2pGeAp7SEpjg="],"sf_poland_31003.sff":[629841,"rppHCksGtKhASi9s7PTO0wRU9XrY2uJrBnfua/PAJpc="],"sf_poland_31005.sff":[594588,"FSOlQezr/VfVUgbFmArbsTXLxhrC1GJ9RCpz/LCkbF4="],"sf_poland_35.sff":[782772,"8w6q8Rt6R5SPL9vNQEqaYljOonxTXfGUo3kTbxwEbJI="],"sf_sweden_200.sff":[555644,"WQq6duCVEEFDWg7DBlxP7GAGteYAK5B+qeaICwwefXM="],"sf_sweden_205.sff":[677763,"n/7FvvWioDOSc/lIE7DkO5Wm4bXc7i9Z63fwXmZezIA="],"sf_sweden_207.sff":[661231,"WKBOtFnrEX2vFirSUaescSVGMTIJtWB27ZTNEesCxNg="],"sf_sweden_208.sff":[813562,"2JBcOtQLUcMlG9r/hsK25vFasE7JizY4VSyHU1HEqyI="],"sf_sweden_213.sff":[568635,"8C9rUOTSp6DaKpKz14ydlfIh670cK6jA+sGtbD/f5Bk="],"sf_sweden_31001.sff":[521319,"xA9nvFvfDhsS4PSSCfRyiBEkeveY66Odq3rHQ2/goFw="],"sf_sweden_31008.sff":[568232,"saworY4cwrFZSeG3iU01/cn9aG/tLtKAnfhmTJ8U0DA="],"sf_sweden_33.sff":[513150,"5Mjg940qa/1bXp1/FCZlIygR5j3nf+H55rjhwzII6R0="],"sf_uk_199.sff":[630311,"Hdc8KK+bznOBpWdl1Vv1Go5G2h/0gzigTgvz+Monzdo="],"sf_uk_201.sff":[544641,"iEof0qRRpXRp46CxccrKGwmVkT8ar0tM219SdeNtxWs="],"sf_uk_202.sff":[612530,"H6nGW3CIIijxKuAP3Lr3GsxDtinhl13AzwPP3jvqA40="],"sf_uk_203.sff":[637268,"U/JOKpg4onvUfm3ymAVs0CWVAhDTyPMN9Z/iLkCWhsw="],"sf_uk_204.sff":[595657,"cdKVGyQhEMoJacr2dHGfrfDHhyXSU1jYlYqQFi4mNN8="],"sf_uk_210.sff":[445554,"7huYuAjzIjCioG4T/Q1Bnn0est7EYGCal3El7IYy+Wo="],"sf_uk_212.sff":[523423,"uxYmpjED6QQQbfb+GPqinZ1YvNDf3mRGOJSMaS8wyLo="],"sf_uk_218.sff":[612421,"KBJrdhaB9v4X0QdQMRDv0gudEM4ZrMdky5CnkG6PcRM="],"sf_uk_220.sff":[635770,"uLNk28wCjZhsHuWiLYQREakHNX9dlki6haoOzp7DXEU="],"sf_uk_221.sff":[619771,"9tWB245+dgOmRT+r76mHZd2F9uy+H6Oi1XWRQPC1O7k="],"sf_uk_224.sff":[746029,"ub6uyPveuJXsf7jo9yCtBor1venWdd+YG15DRz6y9gA="],"sf_uk_225.sff":[628397,"2FeedMRj+vII5jx6DvldfXpzhzn0h+CBolC1oFq0IQw="],"sf_uk_226.sff":[562451,"pERlgMLeFwVCYO3+I9J8SilxZMLtScaDZ77anvA+ipE="],"sf_uk_234.sff":[598624,"CHgadpeOrVqH9Xk43zzWZ/ZbHf7rz6THGdhJfw51ecc="],"sf_uk_236.sff":[566128,"g1w/IiVo34EROUz3D61Ir1wF5iAennCvtEx0r2XKSzg="],"sf_uk_237.sff":[570124,"0k07ix3PciFuBSnEp5wrqBZME3dsLn7iJuj6J/kSITk="],"sf_uk_239.sff":[686871,"L/506jIfYCpFUISGjAatCnuLdnHOsRCkym88nSsFwgM="],"sf_uk_24.sff":[784459,"k59vYjNRIPrX+f4eQN55ibJ/oiPQ4bCk8nRVd9CbKvY="],"sf_uk_240.sff":[491735,"R1zFjpWncaJjGBJJYH9xT2sXvBTOjmqdHt5+rnJ2M9w="],"sf_uk_31001.sff":[580546,"57lgLrxUghLHyuj4c4iSyPieiSQwbr5+1cFXkTw25uo="],"sf_uk_31010.sff":[668720,"2MK/R/K98jHhDBDcXHGkjNLQ4qMSq1hoqw6Gh5kXwJk="],"sf_uk_31011.sff":[630100,"ut0WvFHdrVclkt3XQ3Z98Mz6Zjcv7HcTmCKjGRUwaKc="],"sf_uk_31012.sff":[815134,"lIzLwZI7oOZxoWmKse4VPNbt2Pr1QtdqL1p6xREBf9U="],"sf_uk_31013.sff":[678118,"5aEMuSSpXSQ3Yj/WBLRKRvx92aXq47evwNYXeopeKC4="],"sf_uk_31014.sff":[636994,"NSwIU42hHfAAeBtQivXztGEsDlcol+cbyPNVmtaNFFw="],"sf_uk_31015.sff":[716946,"ONTC+CSSBL5Us2/6zk9NYdMCIiz+2IJxslJ2D1liXS8="],"sf_uk_31017.sff":[734080,"GBAePBICwyIEPwjU0nQtlYD0OLavhmGZ74KHE12S5uY="],"sf_uk_36.sff":[601628,"Ac82qPfEroNI6A8A+PDFS0UmjVDnTxTo+QkcVkDfmRA="],"sf_uk_82.sff":[417774,"89p8XSFmi+scw2L0UwCoKxtn6hqslaDVYq1hg2e7bwc="],"sf_uk_83.sff":[617481,"O9EesbNe6mj4y+CAHH4+iqw72Mr+rZG2AXyQHBIYMIA="],"sf_uk_85.sff":[564735,"BaqvDrvUyCB0N15+CKIQb2x7CPoYB6EthVGY7EM6BIg="],"sf_usa_11.sff":[564606,"oL2G49Yn/bYw0UghJllMbz0BpuzA2JRI1KZC5ep1zAU="],"sf_usa_127.sff":[538103,"61JlsVHFYSPHJgEq7pugXx2fatGyU7wCZm4MhYpAxdg="],"sf_usa_128.sff":[582998,"wdayElcIKBD2L5VoRNqAZkEOMjaCXbLnKkYeb0jXU4E="],"sf_usa_131.sff":[655169,"vog0IJ0cQ5LMdp092WKtVffYNxAqxcjTm8o/i7LToHY="],"sf_usa_133.sff":[559221,"VFabbRpLNFGmpRfVQahSJXl4XixOU3U5NZEz/rgsPYE="],"sf_usa_134.sff":[579528,"Put1ieWfJojPjEP/xDdAy4GxxZ1UzlrymAX/kUgqIYQ="],"sf_usa_136.sff":[592584,"rPuZmNaWzi6Wj53Juj1ZTg9CMFUjfGjV0IU8WbUSeNs="],"sf_usa_137.sff":[562987,"w/RSK53lbTGmDLl0+iazqA827+DUfmilwTtOeBnfJwQ="],"sf_usa_139.sff":[577863,"k994HSV3JqsLDkTvn7M0crsyKpENuxKOf0q1WtV1uQE="],"sf_usa_140.sff":[574243,"qKO7/FPofvmRbtYJtkOdmwEVsZc62qI1Yfhp05QycBs="],"sf_usa_168.sff":[556750,"Gl7ozFWiquTftBmXHcLDa/R215ALHnXQYsk9zrbSDyU="],"sf_usa_170.sff":[571010,"2uDVIOU5Yi5268BIe5DsQTgE0684/RlEsw8sXr493ag="],"sf_usa_171.sff":[517734,"Kvyg3YhdvcPvZzwk+uQFTi0r7rNKWPa3y9b+YOQ9c/I="],"sf_usa_173.sff":[617671,"MwfZgHc7ld0Vaage91rXV86x+goaFTrx7KYOcXB2R50="],"sf_usa_174.sff":[628375,"IxwFqetG7GGYFQp2MA/UxgW2Nh/UrhrLjUHHu4Rl1h8="],"sf_usa_199.sff":[631215,"d76g2O3rn0159tQIwABZys6MrvfYo4h+/0XyiboGSG0="],"sf_usa_200.sff":[597345,"MVG+6Ww474TlWuvpAgn2M84ATEBf0wLhDzZ4144NWHA="],"sf_usa_202.sff":[572952,"ld2q5utmwEVkC36rb6EkIbNVAwX/IOkjBLwJC6ZohDg="],"sf_usa_204.sff":[728402,"NufvoEbqlwuxW3N5PYvD4F4mvgSJJ8yElqTz2Rn55fw="],"sf_usa_210.sff":[564738,"5yJwwmNEfPvJKMAtY62x9zfBDvl5Ozu2MEy88m4rryo="],"sf_usa_219.sff":[666943,"f2VmGdIkRtNmjXyTn0dJ+Xcq+81wtIEA+gzU/0OJZXs="],"sf_usa_223.sff":[687497,"HJIr/EDQ4qlt99i2jyK2l7eo+GcNjdhD/E1I6CWx07k="],"sf_usa_229.sff":[540601,"BdYqWoTlkb7/M+JAg60gyFLfHwAkeOFvU45cMEheI04="],"sf_usa_231.sff":[700759,"q+JHV9ld9LJKPtKsCyn6ZeY9rWIy9C7yfY138MHwbMQ="],"sf_usa_232.sff":[564670,"e/AoJZm0XOFcQpk9t2wb2RH89qRGmN77Q3UGX4tE7wY="],"sf_usa_235.sff":[483737,"xDgF7g60e7qmUwqeF+f3RYoXlyWpmi/DjIg5RxzmN7M="],"sf_usa_236.sff":[624845,"E5XN+XkF9D3fdadMbapviS3BXjtftRmjJoRf5pWqtd8="],"sf_usa_239.sff":[714888,"WgPVi9R5R0Ix4Rg+n7UygaNVkVaaNQCLVs1wypf4LlA="],"sf_usa_240.sff":[577327,"mcmpf03Q/Yuq3hwaxFsNXV61WYG6qTQa/tCl/AkP2uY="],"sf_usa_241.sff":[618002,"KGJJM+OsTkjGKUM98AthBcAbCLpcVUJD2orIdnorc/w="],"sf_usa_242.sff":[742904,"6zhuvI7YXXAnUp2KaSMIgFITengfT1QfhvLlQ62LrxY="],"sf_usa_243.sff":[547743,"AYtWOjeR8OgGA3hn5wP2GKxDoduln+X0IIXI9tqriAY="],"sf_usa_244.sff":[835427,"0T3IN+KArEK7JxlHUoSINuYIQDRMVoz+NFf2bci7YJo="],"sf_usa_245.sff":[595959,"jahby9hWZaLkfY1VhriLCKYseiv5Oe3vEVnNYhcI57k="],"sf_usa_31001.sff":[628093,"bNuEqO0hZ/fFVl0UAKQuPaRJrub1NpEZULWL6eh56YA="],"sf_usa_31008.sff":[782064,"jnfz9z4/DssDyiDk7N1BIEvyV1Byv4HpQkqTVIIDFvE="],"sf_usa_31011.sff":[686701,"joqLI4HwUChS+dmTXzVgmESfkIDYiCy8baX8XM87no8="],"sf_usa_31015.sff":[690491,"AWOyYIlfo0GOpeJMdeF5CHVjez6R8d82gBGP5EF0rkQ="],"sf_usa_31017.sff":[750498,"GuBnKQ60n7JdUMuBVitpXbxCLrR3D7g9GUHHU/awmmU="],"sf_usa_31018.sff":[690491,"AWOyYIlfo0GOpeJMdeF5CHVjez6R8d82gBGP5EF0rkQ="],"sf_usa_31020.sff":[688406,"rvIsji8Hy/6blFtfmKx8lQzJ9FbiGs+U0sesnhvSSqU="],"sf_usa_31021.sff":[714176,"yHteIPtUlG4UmeqExNTqukMqj+n2DM9C22hIIt7rRsI="],"sf_usa_31023.sff":[622918,"FUQwGGRbDjxZiNoMEaZ4JkgAil8hIwv+kPe5t34f/lo="],"sf_usa_31026.sff":[889767,"KHqiNURCVVHCKXJ/aWkCb3hsSa7oLeOckZFA9Eb3tDk="],"sf_usa_31027.sff":[536622,"Fgoyekg8YJ1ceqD9nkhN42v+lMwX/LkunGowryV02Wc="],"sf_usa_31028.sff":[577906,"0kY8iy5ZEbhhX8QaKAjSF600DyOop1R2pK0q6Zggwek="],"sf_usa_52.sff":[578608,"VwcGFcDH2btZk7z2FznxxtYXXzJBvQXzSCnA8TW8T3g="],"sf_usa_62.sff":[546120,"NNYxgtb6Xtsxx+3IuDBbE1Uxi/ySTaSTNqR3S2QB3GI="],"sf_ussr_109.sff":[761878,"EcMrhKKnNJS4MED4g+W8zEZbXFNDPrx6ubJU5+iFvBk="],"sf_ussr_115.sff":[489018,"R80WTaNzPHw3LQOtbttwthOTHlLyg8RbWmg4o5ouPu4="],"sf_ussr_118.sff":[562172,"V6UsRwbhjMvqkJk9m5hdXXwBF72Aie7Ma0w+aZ/7Zls="],"sf_ussr_119.sff":[633680,"scc/HiydYOdD7yDZSacWIt9SKVk5Fn+kskOuJqGLGRo="],"sf_ussr_120.sff":[534679,"9/3ab2pL4T3AQDB2kUWMFVxZfxh95yTYEJCTFemKD3s="],"sf_ussr_122.sff":[636527,"yyoVc4z7f8pHs/wIflzZuNUZhfBgt4zBDIDKAN4Wexg="],"sf_ussr_125.sff":[559514,"5KL5D8soU/g5FMD2mC7oalj+NBqveypcq0d8GnrGMgE="],"sf_ussr_126.sff":[594908,"n4Z1fksOyp9Gj+ovLuR5SBewoNN4gaNo9BRbe8mNoSM="],"sf_ussr_127.sff":[519356,"gGjndMumrndBkkBx/TJeHGy4+tKggaZBjggDeF28HJE="],"sf_ussr_128.sff":[580134,"DHv1wrTgbdu7SmpMbCYtk9XqHifJRq37fTUEwPh8OMw="],"sf_ussr_131.sff":[600651,"szuykC+/EuAuMmcdx09R6jz/cW89Y40szdNR0QscFW4="],"sf_ussr_132.sff":[672615,"M+Zb4mx946ddVFAl7b/58vBnBqnSO8C9QcfF6c+ZgGw="],"sf_ussr_135.sff":[494248,"LBAP9LI8IyX5rUa6YiNRKnfc3pjUThkJ5oICEO/OYHs="],"sf_ussr_136.sff":[512831,"q4QelcWwpo3LNBL9uKiqJYqhm1SIWdDtgEY/9+7i1kQ="],"sf_ussr_137.sff":[483693,"WkousBJGZujzdru7MhsluxzbSg/RoyrjRaeUjJULvQ0="],"sf_ussr_147.sff":[486384,"zMZLjGymUcOIf1h2/s5pya0OVCFaGN5+vTODrb9LBpA="],"sf_ussr_148.sff":[605286,"lWAvdrFXjBT49Sccxp6BLA+QquGNz+Pl6+g6UcDTfTU="],"sf_ussr_150.sff":[634276,"KD4wj3UiSLDj107hFuY+bAGzuXhfqOAB+mvWTIMB7xo="],"sf_ussr_164.sff":[559918,"olkcdbNqA6hfhsFuMmtPDu8vftmOLEPVNd88ZDUvY5M="],"sf_ussr_173.sff":[595242,"LVOfT+MORxxrDCKLlcwZEOv0qSsgCwZfTdM7qcUNHcQ="],"sf_ussr_174.sff":[543990,"tI42afwb0amP98hskgnipMvQKsMMRaVxOqS+9ajG7bo="],"sf_ussr_176.sff":[761878,"EcMrhKKnNJS4MED4g+W8zEZbXFNDPrx6ubJU5+iFvBk="],"sf_ussr_177.sff":[556174,"FdtREp9SThtCU92LNux7Wncaks058LuWj2zItMxuFQQ="],"sf_ussr_178.sff":[640716,"q4ybP0gQV9PQAr8YFENSd0cFp8su0K7ZZ2RGAOTNY/w="],"sf_ussr_183.sff":[556742,"zeFn29TN4WRftvKqGsah9HOVz1RyJO8MZ7qApzU+yWE="],"sf_ussr_185.sff":[557691,"f73ZCynyPRYWxh9kOuWOPUI2cZbHszKvLZYQ45M01RU="],"sf_ussr_189.sff":[581355,"30XWCWB3tVyGglWfvT+FN/7Fwm/Mv8WIUXrRTgn/a+M="],"sf_ussr_190.sff":[580467,"gjjSX1mLKOPIvmWFaUKpIAZlC6Q/pMpWb+AymAD5GWM="],"sf_ussr_193.sff":[528372,"7ZZoNGofYbV67ctmA1ZKwO3XYuIC7z5n7pEvAb3n1Wk="],"sf_ussr_194.sff":[518267,"RteP/61PWMWKCsN0qWuYJHm1Vyea+aHFy1BrocaTqJs="],"sf_ussr_198.sff":[555507,"V3gyY6XHwsasODLZThYqZhKrUPrSgvYuQSkfMNMka3Y="],"sf_ussr_200.sff":[506980,"yos+84xX3R1pfa4zdsOqVn491yhyNqz18U81m0tPIXk="],"sf_ussr_201.sff":[575713,"XGzNlA9spzcFt3ASRztGdnoys1cIAeHT99EWaVXnHn8="],"sf_ussr_202.sff":[574870,"pVXWD1XlBx4mwdCcxnskiGyX0wZ5nb8KNRnbc9LeEQ4="],"sf_ussr_208.sff":[437520,"iCj4qCN5xeWv9rc3dAXEXyavpDflQF8I8cpPHaRmPzk="],"sf_ussr_211.sff":[434764,"wRLPKwhe0EK1vDdJQiT/QPYz3C+KtWvoO5D9H92lcPk="],"sf_ussr_218.sff":[616412,"+D5+OlF6iiSwll3noMyzXFXS/Mozilt7nqjWR5JuSf8="],"sf_ussr_219.sff":[548883,"z8vBZ/qRq6lysMPsJe+ZHLIefJPycz4HJgPiL7qYrCo="],"sf_ussr_220.sff":[477279,"9ftnf9siO6asFa8czvg9YRV7cn2/q5gjyDIoXQ/fK3c="],"sf_ussr_222.sff":[564258,"fRZdIxxw1Qk+gUAzNa9J24JxsQoWZYq8Xgw3AiIBozI="],"sf_ussr_224.sff":[566329,"GpiPnqLOh/bTuclaKHRQW2UQSE53zOF+woPdY5AU0Ns="],"sf_ussr_227.sff":[402119,"QmGZjRzjYAEgJViYmC/Cx+VW8akw/KQfyBWpGLRGWqs="],"sf_ussr_228.sff":[465367,"SX6/sLtV8bf3V5+zK/cV1YGiJLP31T9arnjDHv9oJDU="],"sf_ussr_230.sff":[564799,"J52okdo3yxE61fiGSt4+t+tuwpLAB/tzQcUlXfvxu+g="],"sf_ussr_232.sff":[474127,"ALl00xD7/z03NnbhvCffP0qcdfWUg2W4NRUdRVsXQ80="],"sf_ussr_235.sff":[554635,"/6qowoC6aUxiwv+JTO84tPqWr+0j76JD9Zcgt630VUY="],"sf_ussr_236.sff":[548883,"z8vBZ/qRq6lysMPsJe+ZHLIefJPycz4HJgPiL7qYrCo="],"sf_ussr_241.sff":[575186,"c8v76O7L2uGIz85sGzf4HQPC/ItS2afVVtoN8Z47/7I="],"sf_ussr_242.sff":[573475,"o5Z/1GVDJUGzgacIrW1KLqhwkQpAcg6ahtLuZ7TTbis="],"sf_ussr_244.sff":[674822,"pWTgOIvm/zzRGHjPvtCOF+Q2EvGsjVTpY6rzOi5HMCo="],"sf_ussr_247.sff":[514491,"1k5zkz9+WZSN9wC1KKgd4wJny8hI/ohgJST1JGNsWZU="],"sf_ussr_253.sff":[513330,"29g292JZYxqMnKzw2Y/dAeRpDleAmH4Cwr9yOm8zne8="],"sf_ussr_254.sff":[575704,"YhqI3iBZAGqMDn23G9/r5yl59py6EpWbMG8aURKBxLY="],"sf_ussr_256.sff":[573094,"NxYa8U8RfyTe9KJYWbHpJz2IFdcdDced8d9jGLJiSVk="],"sf_ussr_31001.sff":[481442,"vaxcPXzUPyv/TkDzNtHyTQH1XRGIb5wKVC2sUifTEsU="],"sf_ussr_31003.sff":[423952,"1NfmCWZYshkjRhJbFXBe6ja4v3yn5th+wX3opvfZ6pU="],"sf_ussr_31004.sff":[600189,"4e4+C4VWFoQC4i2hyPgpAbI2cWM+b+hvyEqZWKQ9NFU="],"sf_ussr_31006.sff":[733495,"CcthVRqfYuROesZ9lgQdbYLoASwY6HhzxGFW+NaRJKE="],"sf_ussr_31007.sff":[498828,"V0eDgSOS+56c+6nDnfyB/sKdy75owHBODTlC1n1OLe0="],"sf_ussr_31009.sff":[591994,"QBl8XARKGFXUddThkcel/49KLgFgAlYl7PM1/zCWN1s="],"sf_ussr_31010.sff":[624447,"YJIf797XIolwNOHOnrRe7de0+9C3uF9kfFhnD90WW4Q="],"sf_ussr_31012.sff":[621897,"QU64m1ekgifKp14XPH7uD3z96noeTVtvLOxM/97v4Ps="],"sf_ussr_31025.sff":[701609,"a90138k6Y3X4GoCqYrkALodV4oM1n5b76vyqblg5wRM="],"sf_ussr_31026.sff":[488627,"QoZzkqPXxzQBXA9WntRqAL+ryt8hn2+A5WJcRHAT+Uo="],"sf_ussr_31027.sff":[656257,"hyx2A/8CI/6vTk1uYu66LOX7LrW2b+Wk3EcMby24tM8="],"sf_ussr_31029.sff":[654400,"VdrYCICgcvNfLMQaM758vaBltPTsUg0Pfm7Py7+UR/0="],"sf_ussr_31032.sff":[649746,"UlqMJkGGAwmAm+WnqbAZQqH5wi7HqPoA3AoNkFPcV1M="],"sf_ussr_31034.sff":[757873,"gVV3IC255U8OL9utZiofZuMrEHsTlfAZzjjhezPm11s="],"sf_ussr_31035.sff":[633807,"q5cQlFVBj+/1ca7hUQeRtKA6wCxdkBGgvKEtUWK1itk="],"sf_ussr_31036.sff":[565635,"boXYmdRkuLnVVXYVkbGDyGRPlZwAnzmFhLUNzahdf9U="],"sf_ussr_31037.sff":[595169,"LvrNf2T228BvYJVcfjtOiNQHGDxF0PyKIbjgJ4EUeeE="],"sf_ussr_31038.sff":[631619,"qE5iyYF6Z1nFgW/YNIZGMAdCcPSCbQ54kjCsWHNBuZo="],"sf_ussr_31040.sff":[517609,"2lmM024707Cf6O5IIN2f9yOH9Ri56+UNeqa+1KUkqxo="],"sf_ussr_31042.sff":[751528,"zpglEvZZ9SmfwVoXKyCmwSZD4Vf540ND9QptS3qztfU="],"sf_ussr_31044.sff":[534679,"9/3ab2pL4T3AQDB2kUWMFVxZfxh95yTYEJCTFemKD3s="],"sf_ussr_31046.sff":[739391,"qYSxg86rVJ8upd+HCugiv6lVgoDykWRUWEoPfyD2BGc="],"sf_ussr_31047.sff":[836258,"CdNeAjyjzSi65WavXb1Q3WVjelEsQ6o/JudeyIJjXXg="],"sf_ussr_31048.sff":[688388,"SvZyT7qrxRafk2Ka8lF9Nok5uQEjm1LM0Ha6OXldQ7s="],"sf_ussr_31050.sff":[751528,"zpglEvZZ9SmfwVoXKyCmwSZD4Vf540ND9QptS3qztfU="],"sf_ussr_31051.sff":[615513,"z2vL64weOfWLn8dFKWBLvCQdgww3ZVpwYjUenm7w/RE="],"sf_ussr_31052.sff":[610009,"FHaunDGmEi6el0HBKjv59LbihQDFVqwdJA1wmtPlg0s="],"sf_ussr_31053.sff":[417081,"q6MHeH+zl+A99rdycb/4le4zkUNYDRxt0mK9x1U+CeY="],"sf_ussr_31054.sff":[794333,"bmZzxQcVZGTLL0I6Z/TurbbgrulQaiIH3QbJG0z/H4A="],"sf_ussr_31055.sff":[829167,"B80o/9qH3n7s2h9WE+jDhAepS4wVqUiPNYk2pFkRm5A="],"sf_ussr_31056.sff":[522499,"N33v+W1cN+hRNfLZXne2uwSP+j6RSiG9kxUgIDpnJic="],"sf_ussr_31058.sff":[794333,"bmZzxQcVZGTLL0I6Z/TurbbgrulQaiIH3QbJG0z/H4A="],"sf_ussr_31059.sff":[875019,"H/FuNwTQIA9BmL0NtPkSJokZgILt9cV9XAlekkAa2Ys="],"sf_ussr_36.sff":[529732,"wGePLXLhPIMzP3zRD9I4NEQfkPnRFBVeQwR0tG3pvLQ="],"sf_ussr_61.sff":[507987,"E2DZJnL63dBGA+fMx8wfllmvxtC4JPesx3ZVl4TmbuM="],"sf_ussr_911.sff":[547969,"JaqmuRKirNR0i+5L9IO3iW0lgMQW9V2iUhPE7syTuqM="]}));
+let fleetStore;
+function fleetCache(){
+  return fleetStore??=(async()=>{
+    try{return window.isSecureContext && window.caches ? await caches.open("steel-front-fleet-v1:"+localFleet):null}
+    catch{return null}
+  })();
+}
+async function loadFleet(name,signal){
+  const [length,checksum]=fleetFiles.get(name);
+  const remote=fleetURL+name;
+  const store=await fleetCache();
+  if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+  async function verified(r){
+    if(!r||r.status!==200)return null;
+    const bytes=await r.arrayBuffer();
+    if(bytes.byteLength!==length)return null;
+    if(window.crypto?.subtle){
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      if(btoa(String.fromCharCode(...digest))!==checksum)return null;
+    }
+    const result=new Response(bytes,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(length),'Cache-Control':'public, max-age=31536000, immutable'}});
+    return result;
+  }
+  if(store){
+    try{
+      const cached=await verified(await store.match(remote));
+      if(cached)return cached;
+    }catch{}
+  }
+  for(let attempt=0;attempt<3;attempt++){
+    if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+    const ctl=new AbortController(),cancel=()=>ctl.abort();
+    signal?.addEventListener('abort',cancel,{once:true});
+    const timer=setTimeout(cancel,16000);
+    try{
+      const r=await fetchFile(remote,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',
+        cache:attempt?'reload':'default',signal:ctl.signal,integrity:'sha256-'+checksum});
+      const result=await verified(r);
+      if(!result)throw new Error('Неверные данные модели, HTTP '+r.status);
+      if(store)try{store.put(remote,result.clone()).catch(()=>{})}catch{}
+      return result;
+    }catch(err){
+      if(signal?.aborted)throw err;
+      if(attempt===2){
+        const notice='Модель '+name+' не загрузилась. Проверьте доступ к raw.githubusercontent.com и обновите страницу.';
+        fail(notice);
+        throw new Error(notice);
+      }
+    }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
+    await new Promise(resolve=>setTimeout(resolve,450*(attempt+1)+Math.random()*180));
+  }
+}
 window.fetch=async (input,init={})=>{
   const url=resolve(input instanceof Request?input.url:input);
+  if(url.startsWith(localFleet)&&(init.method||input.method||'GET')==='GET'){
+    const name=url.slice(localFleet.length).split(/[?#]/,1)[0];
+    if(fleetFiles.has(name))return loadFleet(name,init.signal||input.signal);
+  }
   if(wholeAssets.has(url)&&(init.method||input.method||'GET')==='GET')return getAsset(url,init);
   if(!pieces.has(url))return fetchFile(input,init);
   const {files,size,etag,raw}=pieces.get(url);
@@ -124,10 +195,121 @@ loader.src=cfg.loader;
 loader.onload=()=>{
   const opts={dataUrl:cfg.data,frameworkUrl:cfg.framework,codeUrl:cfg.wasm,
     streamingAssetsUrl:resolve('StreamingAssets'), companyName:cfg.company,productName:cfg.product,productVersion:cfg.version,
+    webglContextAttributes:{powerPreference:'high-performance',preserveDrawingBuffer:false},
     autoSyncPersistentDataPath:true,
     cacheControl:()=> 'no-store',
     devicePixelRatio:Math.min(1,1920/window.innerWidth,1080/window.innerHeight),
     showBanner:(message,type)=>type==='error'?fail(message):console.warn(message)};
+  // Optional local, one-minute game benchmark. No telemetry or stored identifiers.
+  function installFieldMeter(opts) {
+    const panel=document.createElement('section');
+    panel.id='field-meter';
+    panel.style.cssText='position:fixed;z-index:5000;left:50%;top:9%;transform:translateX(-50%);background:rgba(13,23,27,.96);color:#e6f4f3;border:1px solid #6c888b;border-radius:8px;max-width:min(94vw,630px);width:max-content;padding:6px 12px;font:14px/1.45 Segoe UI,sans-serif;text-align:center;pointer-events:none';
+    const msg=document.createElement('div'),detail=document.createElement('div');
+    msg.style.cssText='font-weight:600;color:#ffca76';
+    detail.style.cssText='white-space:pre-line;user-select:text';
+    const action=document.createElement('div');
+    panel.append(msg,detail,action);document.body.appendChild(panel);
+    const title='Замер FPS · начнётся в бою 15 на 15';
+    msg.textContent=title;setTimeout(()=>{if(msg.textContent===title)panel.hidden=true},7200);
+    let frames=[],stamp=0,painted=false,running=false,report='',cfgLine='',map='',current='',lastS=-1;
+    const has=(l,k)=>(l.match(new RegExp('\\b'+k+'=(\\S+)'))||[])[1];
+    function button(label,fn){
+      const b=document.createElement('button');b.textContent=label;
+      b.style.cssText='font:inherit;border:1px solid #68797c;cursor:pointer;color:#e1eeee;background:#233439;margin:6px 4px 2px;padding:3px 12px;border-radius:5px;pointer-events:auto';
+      b.onclick=fn;action.appendChild(b);
+    }
+    function show(open){
+      if(!current)return;
+      action.replaceChildren();detail.textContent=open?report:'';
+      msg.textContent=current+(open?'':'  ·  Alt + M для подробностей');
+      if(open&&report)button('Скопировать результат',async ev=>{
+        const b=ev.currentTarget;
+        try{await navigator.clipboard.writeText(report);b.textContent='Скопировано'}
+        catch{const s=getSelection();s.removeAllRanges();s.selectAllChildren(detail);b.textContent='Нажмите Ctrl + C'}
+      });
+      if(open)button('Свернуть',()=>{show(false);canvas.focus()});
+      panel.hidden=false;
+    }
+    window.addEventListener('keydown',e=>{
+      if(!e.repeat&&e.altKey&&e.code==='KeyM'&&report){e.preventDefault();show(!detail.textContent)}
+    });
+    function abort(){
+      if(!running)return;
+      running=false;report='';current='Замер прерван · повторите в следующем бою без смены вкладки и размера окна';
+      action.replaceChildren();detail.textContent='';msg.textContent=current;
+    }
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)abort()});
+    canvas.addEventListener('webglcontextlost',abort);
+    let size='';
+    const canvasSize=()=>canvas.width+'×'+canvas.height;
+    function start(line){
+      if(!/\bblue=15 red=15\b/.test(line))return;
+      panel.hidden=false;action.replaceChildren();detail.textContent='';
+      map=has(line,'map');report='';current='';lastS=-1;
+      stamp=0;painted=false;frames=[];running=true;size=canvasSize();
+      if(document.hidden)abort();
+    }
+    function result(){
+      if(!running)return;
+      running=false;
+      const total=frames.reduce((a,b)=>a+b,0),fps=frames.length*1000/total;
+      if(total<60000){msg.textContent='Бой короче минуты · повторите заезд';return}
+      const fmt=v=>v.toFixed(1).replace('.',',');
+      const p99=frames.slice().sort((a,b)=>a-b)[Math.ceil(frames.length*.99)-1];
+      let worst=Infinity,t=0,n=0;
+      for(const delta of frames){
+        t+=delta;n++;
+        if(t>=1000){worst=Math.min(worst,n*1000/t);t=0;n=0}
+      }
+      const val=k=>has(cfgLine,k)||'—';
+      const preset=['Минимум','Средние','Высокие','Ультра'][+val('grade')]||'—';
+      const cap=val('fps')==='145'?'по экрану':val('fps');
+      const scene=({TwinBastions:'Два бастиона',HillTown:'Горный город',Aqueduct:'Старый акведук'})[map]||map;
+      current=fmt(fps)+' FPS  ·  худшая секунда '+fmt(worst);
+      report=['Стальной фронт 2.0  ·  '+scene+'  ·  15 на 15  ·  '+fmt(total/1000)+' с',
+        preset+'  ·  '+size+'  ·  масштаб '+val('scale')+'%  ·  AA '+val('aa')+'  ·  адаптация '+val('adapt')+'  ·  лимит '+cap,
+        current+' FPS  ·  P99 '+fmt(p99)+' мс',
+        'Кадров дольше 50 мс — '+frames.filter(t=>t>50).length+'  ·  дольше 100 мс — '+frames.filter(t=>t>100).length].join('\n');
+      show(false);
+    }
+    // A display callback by itself is not a game frame. Require a clear on the
+    // Unity canvas in this interval and combine all render passes for the frame.
+    const proto=WebGL2RenderingContext.prototype,clear=proto.clear;
+    proto.clear=function(mask){
+      if(running&&this.canvas===canvas)painted=true;
+      return clear.call(this,mask);
+    };
+    let elapsed=0;
+    function tick(){
+      if(running&&painted){
+        const now=performance.now();
+        if(size!==canvasSize()){abort()}
+        else{
+          if(stamp>0){frames.push(now-stamp);elapsed+=now-stamp}
+          else elapsed=0;
+          stamp=now;painted=false;
+          const s=Math.floor(elapsed/1000);
+          if(s!==lastS){lastS=s;msg.textContent='Замер FPS  ·  '+s+' / 60 с'}
+          if(elapsed>=60000)result();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+    // The engine's native log sink bypasses the loader print option.
+    // Read only battle boundary and quality records on this diagnostic page.
+    const forward=console.log;
+    console.log=function(...args){
+      forward.apply(this,args);
+      const l=args[0];
+      if(typeof l!=='string')return;
+      if(l.includes('SF_QUALITY ')){if(running&&cfgLine!==l)abort();cfgLine=l}
+      if(l.includes('SF_FIELD phase=start '))start(l);
+      if(l.includes('SF_FIELD phase=end ')){if(running)result();if(report)show(true)}
+    };
+  }
+  if(new URLSearchParams(location.search).get('sf_meter')==='1'&&new URLSearchParams(location.search).get('sf_frame_audit')==='1')installFieldMeter(opts);
   createUnityInstance(canvas,opts,p=>{
     const v=Math.floor(100*p);document.querySelector('#bar').style.width=v+'%';
     if(retry.hidden)statusLine.textContent=(v<90?'Загрузка ресурсов':'Подготовка ангара')+'   ·   '+v+' %';
